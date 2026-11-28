@@ -45,6 +45,7 @@ data class ExamUiState(
     val lastPinSyncTime: Long = 0L,       // epoch millis ketika PIN terakhir berhasil disinkron
     val pinSyncSuccess: Boolean = false,   // apakah sync terakhir berhasil
     val isSyncingPin: Boolean = false,     // sedang proses sync
+    val requireExitToken: Boolean = true,  // false = siswa bisa keluar bebas tanpa token (mode latihan)
 )
 
 sealed class ExamEvent {
@@ -132,6 +133,9 @@ class ExamViewModel @Inject constructor(
                     if (pin.isNotBlank()) {
                         tokensSet.add(pin.trim().uppercase())
                     }
+                    // Mode ujian: require_exit_token = true (default) → wajib token untuk keluar
+                    // Mode latihan: require_exit_token = false → siswa bisa keluar bebas
+                    val requireExitToken = json.optBoolean("require_exit_token", true)
                     _uiState.update {
                         it.copy(
                             validExitTokens = tokensSet,
@@ -139,9 +143,10 @@ class ExamViewModel @Inject constructor(
                             lastPinSyncTime = System.currentTimeMillis(),
                             pinSyncSuccess = true,
                             isSyncingPin = false,
+                            requireExitToken = requireExitToken,
                         )
                     }
-                    android.util.Log.d("ExamViewModel", "Synced exit tokens from server: $tokensSet (PIN: $pin)")
+                    android.util.Log.d("ExamViewModel", "Synced exit tokens from server: $tokensSet (PIN: $pin, requireToken: $requireExitToken)")
                     return@withContext true
                 }
             }
@@ -338,10 +343,14 @@ class ExamViewModel @Inject constructor(
     }
 
     fun requestExit() {
+        // Jika mode latihan (require_exit_token = false), tampilkan konfirmasi sederhana tanpa token
+        // Jika mode ujian (require_exit_token = true), tampilkan dialog token
         _uiState.update { it.copy(showExitDialog = true) }
-        // Sinkronkan token terbaru seketika saat tombol keluar ditekan
-        viewModelScope.launch {
-            fetchCbtExitTokensDirect(_uiState.value.url)
+        if (_uiState.value.requireExitToken) {
+            // Sinkronkan token terbaru seketika saat tombol keluar ditekan
+            viewModelScope.launch {
+                fetchCbtExitTokensDirect(_uiState.value.url)
+            }
         }
     }
 

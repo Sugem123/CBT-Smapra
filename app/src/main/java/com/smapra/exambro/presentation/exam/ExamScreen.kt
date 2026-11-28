@@ -510,106 +510,136 @@ fun ExamScreen(
             )
         }
 
-        // Exit confirmation dialog (Wajib Memasukkan Token Pengawas untuk Keluar)
+        // Exit confirmation dialog
         if (uiState.showExitDialog) {
-            AlertDialog(
-                onDismissRequest = {
-                    if (!isValidatingToken) {
-                        studentExitTokenInput = ""
-                        studentExitTokenError = false
-                        viewModel.dismissExitDialog()
-                    }
-                },
-                title = { Text("Konfirmasi Keluar Ujian") },
-                text = {
-                    Column {
-                        Text(
-                            text = "Untuk keluar dari mode ujian, masukkan Token Keluar yang diberikan oleh pengawas ruangan:",
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                        Spacer(modifier = Modifier.height(14.dp))
-                        OutlinedTextField(
-                            value = studentExitTokenInput,
-                            onValueChange = {
-                                studentExitTokenInput = it.uppercase()
-                                studentExitTokenError = false
-                            },
-                            label = { Text("Token Keluar Ujian") },
-                            placeholder = { Text("Minta ke pengawas") },
-                            singleLine = true,
-                            enabled = !isValidatingToken,
-                            isError = studentExitTokenError,
-                            supportingText = if (studentExitTokenError) {
-                                { Text(studentExitTokenErrorMsg, color = MaterialTheme.colorScheme.error) }
-                            } else null,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                        if (isValidatingToken) {
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Row(
-                                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center,
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                androidx.compose.material3.CircularProgressIndicator(
-                                    modifier = Modifier.size(16.dp),
-                                    strokeWidth = 2.dp,
-                                )
-                                Spacer(modifier = Modifier.width(8.dp))
-                                Text("Memverifikasi token ke server...", style = MaterialTheme.typography.bodySmall)
-                            }
-                        }
-                    }
-                },
-                confirmButton = {
-                    Button(
-                        onClick = {
-                            val entered = studentExitTokenInput.trim().uppercase()
-                            if (entered.isBlank()) {
-                                studentExitTokenError = true
-                                studentExitTokenErrorMsg = "Token tidak boleh kosong!"
-                                return@Button
-                            }
-                            isValidatingToken = true
-                            studentExitTokenError = false
-                            coroutineScope.launch {
-                                val isValid = viewModel.validateAndExit(entered)
-                                isValidatingToken = false
-                                if (isValid) {
-                                    studentExitTokenInput = ""
-                                    studentExitTokenError = false
-                                    viewModel.confirmExit()
-                                } else {
-                                    studentExitTokenError = true
-                                    studentExitTokenErrorMsg = if (!uiState.pinSyncSuccess) {
-                                        "Gagal terhubung ke server! Pastikan jaringan tersedia."
-                                    } else {
-                                        "Token keluar salah atau sudah kedaluwarsa!"
-                                    }
-                                }
-                            }
-                        },
-                        enabled = !isValidatingToken,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.error,
-                        ),
-                    ) {
-                        Text("Keluar")
-                    }
-                },
-                dismissButton = {
-                    TextButton(
-                        onClick = {
+            if (uiState.requireExitToken) {
+                // ── MODE UJIAN: Wajib Token Pengawas ──
+                AlertDialog(
+                    onDismissRequest = {
+                        if (!isValidatingToken) {
                             studentExitTokenInput = ""
                             studentExitTokenError = false
                             viewModel.dismissExitDialog()
-                        },
-                        enabled = !isValidatingToken,
-                    ) {
-                        Text("Batal")
-                    }
-                },
-            )
+                        }
+                    },
+                    title = { Text("Konfirmasi Keluar Ujian") },
+                    text = {
+                        Column {
+                            Text(
+                                text = "Untuk keluar dari mode ujian, masukkan Token Keluar yang diberikan oleh pengawas ruangan:",
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                            Spacer(modifier = Modifier.height(14.dp))
+                            OutlinedTextField(
+                                value = studentExitTokenInput,
+                                onValueChange = {
+                                    studentExitTokenInput = it.uppercase()
+                                    studentExitTokenError = false
+                                },
+                                label = { Text("Token Keluar Ujian") },
+                                placeholder = { Text("Minta ke pengawas") },
+                                singleLine = true,
+                                enabled = !isValidatingToken,
+                                isError = studentExitTokenError,
+                                supportingText = if (studentExitTokenError) {
+                                    { Text(studentExitTokenErrorMsg, color = MaterialTheme.colorScheme.error) }
+                                } else null,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            if (isValidatingToken) {
+                                Spacer(modifier = Modifier.height(8.dp))
+                                Row(
+                                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.Center,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    androidx.compose.material3.CircularProgressIndicator(
+                                        modifier = Modifier.size(16.dp),
+                                        strokeWidth = 2.dp,
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Text("Memverifikasi token ke server...", style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                        }
+                    },
+                    confirmButton = {
+                        Button(
+                            onClick = {
+                                val entered = studentExitTokenInput.trim().uppercase()
+                                if (entered.isBlank()) {
+                                    studentExitTokenError = true
+                                    studentExitTokenErrorMsg = "Token tidak boleh kosong!"
+                                    return@Button
+                                }
+                                isValidatingToken = true
+                                studentExitTokenError = false
+                                coroutineScope.launch {
+                                    val isValid = viewModel.validateAndExit(entered)
+                                    isValidatingToken = false
+                                    if (isValid) {
+                                        studentExitTokenInput = ""
+                                        studentExitTokenError = false
+                                        viewModel.confirmExit()
+                                    } else {
+                                        studentExitTokenError = true
+                                        studentExitTokenErrorMsg = if (!uiState.pinSyncSuccess) {
+                                            "Gagal terhubung ke server! Pastikan jaringan tersedia."
+                                        } else {
+                                            "Token keluar salah atau sudah kedaluwarsa!"
+                                        }
+                                    }
+                                }
+                            },
+                            enabled = !isValidatingToken,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.error,
+                            ),
+                        ) {
+                            Text("Keluar")
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(
+                            onClick = {
+                                studentExitTokenInput = ""
+                                studentExitTokenError = false
+                                viewModel.dismissExitDialog()
+                            },
+                            enabled = !isValidatingToken,
+                        ) {
+                            Text("Batal")
+                        }
+                    },
+                )
+            } else {
+                // ── MODE LATIHAN: Keluar Bebas Tanpa Token ──
+                AlertDialog(
+                    onDismissRequest = { viewModel.dismissExitDialog() },
+                    title = { Text("Keluar Aplikasi?") },
+                    text = {
+                        Text(
+                            text = "Anda akan keluar dari mode browser ujian. Lanjutkan?",
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                    },
+                    confirmButton = {
+                        Button(
+                            onClick = { viewModel.confirmExit() },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary,
+                            ),
+                        ) {
+                            Text("Ya, Keluar")
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { viewModel.dismissExitDialog() }) {
+                            Text("Batal")
+                        }
+                    },
+                )
+            }
         }
 
         // ── SECRET EXIT TAP ZONE (POJOK KANAN ATAS) ──
