@@ -130,6 +130,8 @@ fun ExamScreen(
     // Dialog Keluar Siswa (Wajib Token Pengawas)
     var studentExitTokenInput by remember { mutableStateOf("") }
     var studentExitTokenError by remember { mutableStateOf(false) }
+    var studentExitTokenErrorMsg by remember { mutableStateOf("Token keluar salah atau tidak berlaku!") }
+    var isValidatingToken by remember { mutableStateOf(false) }
 
     // Indikator status koneksi error
     var showConnectionError by remember { mutableStateOf(false) }
@@ -512,9 +514,11 @@ fun ExamScreen(
         if (uiState.showExitDialog) {
             AlertDialog(
                 onDismissRequest = {
-                    studentExitTokenInput = ""
-                    studentExitTokenError = false
-                    viewModel.dismissExitDialog()
+                    if (!isValidatingToken) {
+                        studentExitTokenInput = ""
+                        studentExitTokenError = false
+                        viewModel.dismissExitDialog()
+                    }
                 },
                 title = { Text("Konfirmasi Keluar Ujian") },
                 text = {
@@ -533,12 +537,28 @@ fun ExamScreen(
                             label = { Text("Token Keluar Ujian") },
                             placeholder = { Text("Minta ke pengawas") },
                             singleLine = true,
+                            enabled = !isValidatingToken,
                             isError = studentExitTokenError,
                             supportingText = if (studentExitTokenError) {
-                                { Text("Token keluar salah atau tidak berlaku!", color = MaterialTheme.colorScheme.error) }
+                                { Text(studentExitTokenErrorMsg, color = MaterialTheme.colorScheme.error) }
                             } else null,
                             modifier = Modifier.fillMaxWidth(),
                         )
+                        if (isValidatingToken) {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Row(
+                                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                androidx.compose.material3.CircularProgressIndicator(
+                                    modifier = Modifier.size(16.dp),
+                                    strokeWidth = 2.dp,
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text("Memverifikasi token ke server...", style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
                     }
                 },
                 confirmButton = {
@@ -547,19 +567,29 @@ fun ExamScreen(
                             val entered = studentExitTokenInput.trim().uppercase()
                             if (entered.isBlank()) {
                                 studentExitTokenError = true
+                                studentExitTokenErrorMsg = "Token tidak boleh kosong!"
                                 return@Button
                             }
+                            isValidatingToken = true
+                            studentExitTokenError = false
                             coroutineScope.launch {
                                 val isValid = viewModel.validateAndExit(entered)
+                                isValidatingToken = false
                                 if (isValid) {
                                     studentExitTokenInput = ""
                                     studentExitTokenError = false
                                     viewModel.confirmExit()
                                 } else {
                                     studentExitTokenError = true
+                                    studentExitTokenErrorMsg = if (!uiState.pinSyncSuccess) {
+                                        "Gagal terhubung ke server! Pastikan jaringan tersedia."
+                                    } else {
+                                        "Token keluar salah atau sudah kedaluwarsa!"
+                                    }
                                 }
                             }
                         },
+                        enabled = !isValidatingToken,
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MaterialTheme.colorScheme.error,
                         ),
@@ -568,11 +598,14 @@ fun ExamScreen(
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = {
-                        studentExitTokenInput = ""
-                        studentExitTokenError = false
-                        viewModel.dismissExitDialog()
-                    }) {
+                    TextButton(
+                        onClick = {
+                            studentExitTokenInput = ""
+                            studentExitTokenError = false
+                            viewModel.dismissExitDialog()
+                        },
+                        enabled = !isValidatingToken,
+                    ) {
                         Text("Batal")
                     }
                 },

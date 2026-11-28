@@ -40,7 +40,7 @@ data class ExamUiState(
     val currentViolations: List<SecurityViolation> = emptyList(),
     val showExitDialog: Boolean = false,
     val canGoBack: Boolean = false,
-    val validExitTokens: Set<String> = setOf("SMAPRA", "131313"),
+    val validExitTokens: Set<String> = emptySet(), // SECURITY: Tidak ada default — wajib sync dari server
     val proctorPin: String = "131313",
     val lastPinSyncTime: Long = 0L,       // epoch millis ketika PIN terakhir berhasil disinkron
     val pinSyncSuccess: Boolean = false,   // apakah sync terakhir berhasil
@@ -87,9 +87,9 @@ class ExamViewModel @Inject constructor(
         tokenSyncJob = viewModelScope.launch(Dispatchers.IO) {
             while (true) {
                 fetchCbtExitTokensDirect(examUrl)
-                // Sinkronkan token dan PIN setiap 60 detik agar jika token berganti (15 menit),
-                // siswa dapat langsung keluar dengan token baru tanpa perlu restart app
-                kotlinx.coroutines.delay(60_000L)
+                // Sinkronkan token dan PIN setiap 30 detik agar token selalu fresh.
+                // Jika token berganti di server, cache lokal segera diperbarui.
+                kotlinx.coroutines.delay(30_000L)
             }
         }
     }
@@ -118,7 +118,8 @@ class ExamViewModel @Inject constructor(
                 val json = org.json.JSONObject(resp)
                 if (json.optBoolean("success")) {
                     val tokensJson = json.optJSONArray("exit_tokens")
-                    val tokensSet = mutableSetOf("SMAPRA", "131313")
+                    // SECURITY: Token set dimulai kosong — hanya isi dari server, tidak ada hardcode
+                    val tokensSet = mutableSetOf<String>()
                     if (tokensJson != null) {
                         for (i in 0 until tokensJson.length()) {
                             val t = tokensJson.getString(i).trim().uppercase()
@@ -164,24 +165,30 @@ class ExamViewModel @Inject constructor(
 
     /**
      * Memvalidasi token keluar yang dimasukkan siswa.
-     * Jika tidak cocok dengan token lokal, lakukan fetch instan ke server (live validation).
+     * SECURITY: SELALU fetch fresh dari server — tidak pernah cek cache lokal.
+     * Token lama yang sudah di-refresh di server langsung tidak berlaku.
+     * Jika server unreachable, tolak keluar (bukan izinkan).
      */
     suspend fun validateAndExit(inputToken: String): Boolean = withContext(Dispatchers.IO) {
         val entered = inputToken.trim().uppercase()
         if (entered.isBlank()) return@withContext false
 
-        // 1. Cek terhadap cache lokal terlebih dahulu
-        val currentTokens = _uiState.value.validExitTokens.map { it.uppercase() }.toSet()
-        if (currentTokens.contains(entered)) {
-            return@withContext true
+        // SELALU tarik token fresh dari server sebelum validasi — jangan pakai cache
+        val currentUrl = _uiState.value.url
+        val syncSuccess = fetchCbtExitTokensDirect(currentUrl)
+
+        if (!syncSuccess) {
+            // Server unreachable — TOLAK keluar untuk keamanan
+            // Siswa tidak boleh keluar jika tidak bisa verifikasi token ke server
+            android.util.Log.w("ExamViewModel", "Token validation REJECTED: server unreachable")
+            return@withContext false
         }
 
-        // 2. Jika tidak cocok (kemungkinan token baru saja berubah di Moodle), tarik langsung ke server detik ini
-        val currentUrl = _uiState.value.url
-        fetchCbtExitTokensDirect(currentUrl)
-
+        // Cek token yang baru saja di-fetch (fresh dari server)
         val freshTokens = _uiState.value.validExitTokens.map { it.uppercase() }.toSet()
-        return@withContext freshTokens.contains(entered)
+        val isValid = freshTokens.contains(entered)
+        android.util.Log.d("ExamViewModel", "Token validation: entered=$entered valid=$isValid freshTokens=$freshTokens")
+        return@withContext isValid
     }
 
     fun onPageStarted(url: String? = null) {
