@@ -95,17 +95,21 @@ class ExamViewModel @Inject constructor(
     }
 
     private suspend fun fetchCbtExitTokensDirect(examUrl: String): Boolean = withContext(Dispatchers.IO) {
+        if (examUrl.isBlank()) return@withContext false
+        _uiState.update { it.copy(isSyncingPin = true) }
+        var conn: HttpURLConnection? = null
         try {
-            if (examUrl.isBlank()) return@withContext false
-            _uiState.update { it.copy(isSyncingPin = true) }
             val uri = android.net.Uri.parse(examUrl)
             val scheme = uri.scheme ?: "http"
-            val host = uri.host ?: return@withContext false
+            val host = uri.host ?: run {
+                _uiState.update { it.copy(isSyncingPin = false, pinSyncSuccess = false) }
+                return@withContext false
+            }
             val port = if (uri.port != -1) ":${uri.port}" else ""
             val endpoint = "$scheme://$host$port/local/bulkquiz/api_cbt_config.php"
 
             val url = URL(endpoint)
-            val conn = url.openConnection() as HttpURLConnection
+            conn = url.openConnection() as HttpURLConnection
             conn.connectTimeout = 3000
             conn.readTimeout = 3000
             conn.requestMethod = "GET"
@@ -144,6 +148,8 @@ class ExamViewModel @Inject constructor(
         } catch (e: Exception) {
             android.util.Log.w("ExamViewModel", "Failed to sync exit tokens: ${e.message}")
             _uiState.update { it.copy(isSyncingPin = false, pinSyncSuccess = false) }
+        } finally {
+            conn?.disconnect()
         }
         return@withContext false
     }
@@ -270,6 +276,7 @@ class ExamViewModel @Inject constructor(
     }
 
     private suspend fun reportViolationToServer(type: String, details: String) = withContext(Dispatchers.IO) {
+        var conn: HttpURLConnection? = null
         try {
             val examUrl = _uiState.value.url
             if (examUrl.isBlank()) return@withContext
@@ -280,7 +287,7 @@ class ExamViewModel @Inject constructor(
             val endpoint = "$scheme://$host$port/local/bulkquiz/api_cbt_violation.php"
 
             val url = URL(endpoint)
-            val conn = url.openConnection() as HttpURLConnection
+            conn = url.openConnection() as HttpURLConnection
             conn.requestMethod = "POST"
             conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8")
             conn.setRequestProperty("User-Agent", SEBCompatibility.SEB_USER_AGENT)
@@ -309,6 +316,8 @@ class ExamViewModel @Inject constructor(
             android.util.Log.d("ExamViewModel", "Reported violation to server ($respCode)")
         } catch (e: Exception) {
             android.util.Log.w("ExamViewModel", "Failed to report violation: ${e.message}")
+        } finally {
+            conn?.disconnect()
         }
     }
 

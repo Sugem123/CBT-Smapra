@@ -78,6 +78,7 @@ class SetupViewModel @Inject constructor(
      * Mendukung IP Lokal sekolah (misal: http://192.168.x.x) maupun Domain Publik (sassman1prambon.sytes.net).
      */
     private suspend fun fetchServerCbtConfig(customUrl: String? = null) = withContext(Dispatchers.IO) {
+        var conn: HttpURLConnection? = null
         try {
             val targetBaseUrl = customUrl ?: "http://sassman1prambon.sytes.net"
             val uri = android.net.Uri.parse(targetBaseUrl)
@@ -86,7 +87,7 @@ class SetupViewModel @Inject constructor(
             val port = if (uri.port != -1) ":${uri.port}" else ""
             val urlStr = "$scheme://$host$port/local/bulkquiz/api_cbt_config.php"
 
-            val conn = URL(urlStr).openConnection() as HttpURLConnection
+            conn = URL(urlStr).openConnection() as HttpURLConnection
             conn.connectTimeout = 3000
             conn.readTimeout = 3000
             conn.requestMethod = "GET"
@@ -116,7 +117,10 @@ class SetupViewModel @Inject constructor(
                     }
                 }
             }
-        } catch (_: Exception) {}
+        } catch (_: Exception) {
+        } finally {
+            conn?.disconnect()
+        }
     }
 
     /**

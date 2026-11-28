@@ -303,7 +303,7 @@ fun ExamScreen(
                 currentUrl.contains("/mod/quiz/attempt.php") ||
                 currentUrl.contains("/mod/quiz/summary.php") ||
                 currentUrl.contains("/login/") ||
-                currentUrl.endsWith("/") && !currentUrl.contains("/mod/")
+                (currentUrl.endsWith("/") && !currentUrl.contains("/mod/"))
             if (isRootOrExamPage) {
                 viewModel.requestExit()
             } else {
@@ -317,7 +317,7 @@ fun ExamScreen(
     Box(modifier = Modifier.fillMaxSize()) {
         AndroidView(
             factory = { ctx ->
-                WebView.setWebContentsDebuggingEnabled(true)
+                WebView.setWebContentsDebuggingEnabled(false) // JANGAN aktifkan di release — bisa dipakai bypass via chrome://inspect
                 WebView(ctx).apply {
                     layoutParams = ViewGroup.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
@@ -370,7 +370,8 @@ fun ExamScreen(
                             customViewCallback = callback
                         },
                         onHideCustomView = {
-                            customViewCallback?.onCustomViewHidden()
+                            // Hanya reset state Compose — JANGAN panggil onCustomViewHidden() di sini
+                            // karena WebView engine sudah memanggilnya sendiri via onHideCustomView callback
                             customView = null
                             customViewCallback = null
                         },
@@ -712,7 +713,7 @@ fun ExamScreen(
                                 fontWeight = FontWeight.SemiBold,
                             )
                             Text(
-                                text = "${((currentVolume / maxVolume.coerceAtLeast(1)) * 100).toInt()}%",
+                                text = "${(currentVolume / maxVolume.coerceAtLeast(1).toFloat() * 100).toInt()}%",
                                 style = MaterialTheme.typography.labelSmall,
                                 color = Color(0xFF60A5FA),
                                 fontWeight = FontWeight.Bold,

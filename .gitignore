@@ -15,3 +15,6 @@ local.properties
 *.aab
 *.jks
 *.keystore
+
+build_old/
+
