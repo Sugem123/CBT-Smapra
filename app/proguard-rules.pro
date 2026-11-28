@@ -1,11 +1,9 @@
 # ExamBro ProGuard Rules
 
-# Keep WebView JavaScript interface methods
+# ── WebView ──
 -keepclassmembers class * {
     @android.webkit.JavascriptInterface <methods>;
 }
-
-# WebView
 -keepclassmembers class * extends android.webkit.WebViewClient {
     public void *(android.webkit.WebView, java.lang.String, android.graphics.Bitmap);
     public boolean *(android.webkit.WebView, java.lang.String);
@@ -15,28 +13,47 @@
     public void *(android.webkit.WebView, int);
 }
 
-# Hilt
+# ── Hilt / Dagger ──
 -keep class dagger.hilt.** { *; }
 -keep class javax.inject.** { *; }
 -keep class * extends dagger.hilt.android.internal.managers.ViewComponentManager$FragmentContextWrapper { *; }
+-dontwarn dagger.internal.codegen.**
+-dontwarn javax.annotation.**
 
-# Kotlin serialization
+# ── Kotlin ──
 -keepattributes *Annotation*
 -keepattributes InnerClasses
+-keepattributes Signature
+-keepattributes SourceFile,LineNumberTable
+-dontwarn kotlin.**
+-dontwarn kotlinx.**
 
-# DataStore
+# ── DataStore ──
 -keepclassmembers class * extends androidx.datastore.preferences.protobuf.GeneratedMessageLite {
     <fields>;
 }
 
-# Keep Compose runtime
+# ── Compose ──
 -keep class androidx.compose.** { *; }
+-dontwarn androidx.compose.**
 
-# Play Integrity
--keep class com.google.android.play.core.integrity.** { *; }
+# ── OkHttp / Network ──
+-dontwarn okhttp3.**
+-dontwarn okio.**
 
-# Security Crypto
+# ── Security Crypto ──
 -keep class androidx.security.crypto.** { *; }
 
-# Keep device admin receiver
--keep class com.smapra.exambro.security.ExamDeviceAdminReceiver { *; }
+# ── App classes yang perlu tetap ──
+-keep class com.smapra.exambro.ExamBroApp { *; }
+-keep class com.smapra.exambro.presentation.MainActivity { *; }
+-keep class com.smapra.exambro.data.ExamPreferences { *; }
+-keep class com.smapra.exambro.security.** { *; }
+
+# ── JSON parsing (org.json) ──
+-keepclassmembers class * {
+    public <init>(org.json.JSONObject);
+}
+
+# ── R8 full mode compatibility ──
+-dontwarn java.lang.invoke.StringConcatFactory
