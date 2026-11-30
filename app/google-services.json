@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "762571918516",
+    "project_id": "aplikasi-exambro-smapra",
+    "storage_bucket": "aplikasi-exambro-smapra.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:762571918516:android:697c01be809908e07a1be1",
+        "android_client_info": {
+          "package_name": "com.smapra.exambro"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCv1Kvrz9Qz0niHMZ7xAnGMOpDP4AUcsrg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:762571918516:android:5375e15809c6c2a37a1be1",
+        "android_client_info": {
+          "package_name": "com.smapra.exambro.legacy"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCv1Kvrz9Qz0niHMZ7xAnGMOpDP4AUcsrg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
