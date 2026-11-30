@@ -235,14 +235,18 @@ fun ExamScreen(
         mainActivity?.setExamActive(true)
         mainActivity?.onFocusChangedListener = { hasFocus ->
             if (!hasFocus) {
-                // Beri toleransi 800ms agar keyboard sistem/dialog permission tidak memicu false alarm
+                // Beri toleransi 3 detik agar native WebView dialog
+                // (dropdown <select>, alert, confirm, prompt, date picker)
+                // tidak memicu false alarm — dialog ini tetap bagian dari app
                 focusLostJob?.cancel()
                 focusLostJob = coroutineScope.launch {
-                    delay(800L)
+                    delay(3000L)
+                    // Cek ulang: jika activity sudah kembali focused, skip
+                    if (activity.hasWindowFocus()) return@launch
                     viewModel.onAppPaused()
                 }
             } else {
-                // Fokus kembali sebelum 800ms -> batalkan alarm
+                // Fokus kembali — batalkan alarm
                 focusLostJob?.cancel()
             }
         }

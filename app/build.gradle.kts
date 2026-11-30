@@ -14,8 +14,8 @@ android {
     defaultConfig {
         applicationId = "com.smapra.exambro"
         targetSdk = 35
-        versionCode = 10300
-        versionName = "1.3.0"
+        versionCode = 10302
+        versionName = "1.3.2"
         vectorDrawables.useSupportLibrary = true
     }
 
@@ -135,7 +135,5 @@ dependencies {
     implementation(libs.camerax.lifecycle)
     implementation(libs.camerax.view)
     ksp(libs.hilt.android.compiler)
-    implementation(platform(libs.firebase.bom))
-    implementation(libs.firebase.analytics)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
